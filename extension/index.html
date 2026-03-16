@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!--
+  FlattenBins — index.html
+  Premiere Pro CEP panel — two views in one page.
+  Main view (default) + Settings panel (toggled via body.settings-open).
+-->
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>FlattenBins</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/CSInterface.js"></script>
+</head>
+<body>
+
+<!-- =====================================================================
+     MAIN VIEW
+     ===================================================================== -->
+<div id="main-panel">
+
+    <!-- Header -->
+    <div id="header">
+        <span class="title">&#x1F4C1; FlattenBins</span>
+        <button id="btn-settings" title="Paramètres" onclick="openSettings()">&#9881;</button>
+    </div>
+
+    <!-- Project status -->
+    <div id="project-status">
+        <div id="proj-name">Chargement...</div>
+        <div id="proj-stats"></div>
+    </div>
+
+    <!-- Analysis results (hidden until analyzed) -->
+    <div id="analysis-results" class="hidden">
+
+        <div class="cat-row" id="row-rushs">
+            <span class="cat-icon">&#x1F3A5;</span>
+            <span class="cat-name">RUSHS</span>
+            <span class="spacer"></span>
+            <span class="badge-total"  id="badge-total-rushs">0</span>
+            <span class="badge-tosort hidden" id="badge-sort-rushs">0 à trier</span>
+        </div>
+
+        <div class="cat-row" id="row-sequences">
+            <span class="cat-icon">&#x1F3AC;</span>
+            <span class="cat-name">SÉQUENCES</span>
+            <span class="spacer"></span>
+            <span class="badge-total"  id="badge-total-sequences">0</span>
+            <span class="badge-tosort hidden" id="badge-sort-sequences">0 à trier</span>
+        </div>
+
+        <div class="cat-row" id="row-audios">
+            <span class="cat-icon">&#x1F3B5;</span>
+            <span class="cat-name">AUDIOS</span>
+            <span class="spacer"></span>
+            <span class="badge-total"  id="badge-total-audios">0</span>
+            <span class="badge-tosort hidden" id="badge-sort-audios">0 à trier</span>
+        </div>
+
+        <div class="cat-row" id="row-effets">
+            <span class="cat-icon">&#x1F5BC;</span>
+            <span class="cat-name">EFFETS</span>
+            <span class="spacer"></span>
+            <span class="badge-total"  id="badge-total-effets">0</span>
+            <span class="badge-tosort hidden" id="badge-sort-effets">0 à trier</span>
+        </div>
+
+        <div class="cat-row" id="row-manquants">
+            <span class="cat-icon">&#x26A0;</span>
+            <span class="cat-name">MANQUANTS</span>
+            <span class="spacer"></span>
+            <span class="badge-total"  id="badge-total-manquants">0</span>
+            <span class="badge-tosort hidden" id="badge-sort-manquants">0 à trier</span>
+        </div>
+
+    </div>
+
+    <!-- Options -->
+    <div id="options">
+        <label class="opt-row">
+            <input type="checkbox" id="chk-save" checked>
+            <span class="chk-box"></span>
+            Sauvegarder avant le tri
+        </label>
+        <label class="opt-row">
+            <input type="checkbox" id="chk-only-unsorted">
+            <span class="chk-box"></span>
+            Ignorer les déjà triés
+        </label>
+        <label class="opt-row">
+            <input type="checkbox" id="chk-colors" checked>
+            <span class="chk-box"></span>
+            Appliquer les couleurs
+        </label>
+        <label class="opt-row">
+            <input type="checkbox" id="chk-empty">
+            <span class="chk-box"></span>
+            Supprimer les bins vides
+        </label>
+    </div>
+
+    <!-- Action buttons -->
+    <button id="btn-analyze" onclick="doAnalyze()">&#x1F50D; Analyser le projet</button>
+    <button id="btn-execute" onclick="doExecute()" disabled>&#x25B6; Confirmer et trier</button>
+
+    <!-- Status message -->
+    <div id="status-msg"></div>
+
+</div><!-- /#main-panel -->
+
+
+<!-- =====================================================================
+     SETTINGS PANEL
+     ===================================================================== -->
+<div id="settings-panel">
+
+    <div id="settings-header">
+        <button id="btn-back" onclick="closeSettings()">&#x2190; Retour</button>
+        <span class="settings-title">Paramètres</span>
+    </div>
+
+    <div class="setting-group">
+        <div class="setting-label">Noms des bins</div>
+
+        <div class="setting-row">
+            <span class="set-icon">&#x1F3A5;</span>
+            <span class="set-cat-label">Rushs</span>
+            <input type="text" id="set-rushs" value="RUSHS" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="RUSHS">
+        </div>
+
+        <div class="setting-row">
+            <span class="set-icon">&#x1F3AC;</span>
+            <span class="set-cat-label">Séquences</span>
+            <input type="text" id="set-sequences" value="SEQUENCES" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="SEQUENCES">
+        </div>
+
+        <div class="setting-row">
+            <span class="set-icon">&#x1F3B5;</span>
+            <span class="set-cat-label">Audios</span>
+            <input type="text" id="set-audios" value="AUDIOS" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="AUDIOS">
+        </div>
+
+        <div class="setting-row">
+            <span class="set-icon">&#x1F5BC;</span>
+            <span class="set-cat-label">Effets</span>
+            <input type="text" id="set-effets" value="EFFETS" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="EFFETS">
+        </div>
+
+        <div class="setting-row">
+            <span class="set-icon">&#x26A0;</span>
+            <span class="set-cat-label">Manquants</span>
+            <input type="text" id="set-manquants" value="MANQUANTS" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="MANQUANTS">
+        </div>
+    </div>
+
+    <button id="btn-reset-settings" onclick="resetSettings()">Réinitialiser</button>
+
+</div><!-- /#settings-panel -->
+
+
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -273,6 +273,18 @@ function buildOptsJson(s) {
             .replace(/"/g,  '\\"');
     }
     var bn = s.binNames;
+
+    // Collect which categories the user has checked
+    var catKeys = ['RUSHS', 'SEQUENCES', 'AUDIOS', 'EFFETS', 'MANQUANTS'];
+    var included = [];
+    for (var i = 0; i < catKeys.length; i++) {
+        var chkEl = document.getElementById('chk-cat-' + catKeys[i].toLowerCase());
+        // if the checkbox exists and is checked (and not disabled), include it
+        if (!chkEl || chkEl.checked) {
+            included.push(catKeys[i]);
+        }
+    }
+
     var out = '{';
     out += '"binNames":{';
     out += '"RUSHS":"'     + esc(bn.RUSHS)     + '",';
@@ -281,6 +293,12 @@ function buildOptsJson(s) {
     out += '"EFFETS":"'    + esc(bn.EFFETS)    + '",';
     out += '"MANQUANTS":"' + esc(bn.MANQUANTS) + '"';
     out += '},';
+    out += '"includeCategories":[';
+    for (var j = 0; j < included.length; j++) {
+        if (j > 0) { out += ','; }
+        out += '"' + included[j] + '"';
+    }
+    out += '],';
     out += '"colorLabels":'  + (s.colorLabels  ? 'true' : 'false') + ',';
     out += '"deleteEmpty":'  + (s.deleteEmpty  ? 'true' : 'false') + ',';
     out += '"onlyUnsorted":' + (s.onlyUnsorted ? 'true' : 'false');
@@ -341,6 +359,7 @@ function updateAnalysisUI(data) {
         var row        = document.getElementById('row-'          + cat.idSuffix);
         var badgeTotal = document.getElementById('badge-total-'  + cat.idSuffix);
         var badgeSort  = document.getElementById('badge-sort-'   + cat.idSuffix);
+        var catChk     = document.getElementById('chk-cat-'      + cat.idSuffix);
 
         badgeTotal.textContent = total;
 
@@ -348,8 +367,12 @@ function updateAnalysisUI(data) {
             badgeSort.textContent = toSort + ' à trier';
             badgeSort.classList.remove('hidden');
             allSorted = false;
+            // Enable and check the category checkbox
+            if (catChk) { catChk.disabled = false; catChk.checked = true; }
         } else {
             badgeSort.classList.add('hidden');
+            // Nothing to sort in this category — disable the checkbox
+            if (catChk) { catChk.disabled = true; catChk.checked = false; }
         }
 
         // Mute the row if count is 0
@@ -572,4 +595,19 @@ window.addEventListener('load', function() {
     init();
     // Check for update after a short delay (non-blocking)
     setTimeout(checkForUpdate, 2000);
+
+    // Make each cat-row clickable to toggle its category checkbox
+    var catRows = document.querySelectorAll('.cat-row');
+    for (var i = 0; i < catRows.length; i++) {
+        catRows[i].addEventListener('click', (function(row) {
+            return function(e) {
+                // Don't double-fire if user clicked directly on the label/input
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'LABEL') { return; }
+                var chk = row.querySelector('.cat-chk');
+                if (chk && !chk.disabled) {
+                    chk.checked = !chk.checked;
+                }
+            };
+        })(catRows[i]));
+    }
 });

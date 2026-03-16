@@ -103,6 +103,26 @@ function parseSimpleJson(jsonStr) {
 }
 
 /**
+ * Parse the "includeCategories":[...] array from the optsJson string.
+ * Returns an array of category keys, or null if the field is absent
+ * (null = include all).
+ */
+function parseIncludeCategories(jsonStr) {
+    if (!jsonStr) { return null; }
+    var re = /"includeCategories"\s*:\s*\[([^\]]*)\]/;
+    var m  = re.exec(jsonStr);
+    if (!m) { return null; }
+    var inner   = m[1];
+    var result  = [];
+    var itemRe  = /"([^"]+)"/g;
+    var im;
+    while ((im = itemRe.exec(inner)) !== null) {
+        result.push(im[1]);
+    }
+    return (result.length > 0) ? result : null;
+}
+
+/**
  * Parse the nested "binNames":{...} sub-object from the optsJson string.
  * Returns an object with defaults filled in for missing keys.
  */
@@ -364,8 +384,9 @@ function executeSort(optsJson) {
         return '{"error":"no_project"}';
     }
 
-    var opts        = parseSimpleJson(optsJson || "{}");
-    var binNames    = parseBinNames(optsJson || "{}");
+    var opts               = parseSimpleJson(optsJson || "{}");
+    var binNames           = parseBinNames(optsJson || "{}");
+    var includeCategories  = parseIncludeCategories(optsJson || "{}"); // null = all
 
     var deleteEmpty  = (opts["deleteEmpty"]  === true);
     var colorLabels  = (opts["colorLabels"]  !== false); // default true
@@ -379,11 +400,12 @@ function executeSort(optsJson) {
         return '{"error":"' + escapeStr(String(e)) + '"}';
     }
 
-    // Ensure all 5 target bins exist
+    // Ensure target bins exist — only for included categories
     var targetBins = {};
     var catKeys    = ["RUSHS", "SEQUENCES", "AUDIOS", "EFFETS", "MANQUANTS"];
     for (var c = 0; c < catKeys.length; c++) {
         var key = catKeys[c];
+        if (includeCategories && !inArray(key, includeCategories)) { continue; }
         var bin = getOrCreateBin(app.project, binNames[key]);
         if (bin) { targetBins[key] = bin; }
     }

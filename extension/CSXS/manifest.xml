@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0" ExtensionBundleId="com.roro.flattenbins"
-    ExtensionBundleVersion="1.0.0" ExtensionBundleName="Flatten Bins">
+    ExtensionBundleVersion="1.3.0" ExtensionBundleName="Magic Folder">
     <ExtensionList>
-        <Extension Id="com.roro.flattenbins.panel" Version="1.0.0"/>
+        <Extension Id="com.roro.flattenbins.panel" Version="1.3.0"/>
     </ExtensionList>
     <ExecutionEnvironment>
         <HostList>
@@ -27,14 +27,14 @@
                 </Lifecycle>
                 <UI>
                     <Type>Panel</Type>
-                    <Menu>Flatten Bins</Menu>
+                    <Menu>Magic Folder</Menu>
                     <Geometry>
                         <Size>
-                            <Height>320</Height>
+                            <Height>500</Height>
                             <Width>260</Width>
                         </Size>
                         <MinSize>
-                            <Height>220</Height>
+                            <Height>240</Height>
                             <Width>200</Width>
                         </MinSize>
                     </Geometry>

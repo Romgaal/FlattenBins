@@ -1,5 +1,5 @@
 /*
- * FlattenBins — css/style.css
+ * Magic Folder — css/style.css
  * Dark Premiere Pro-like theme for the CEP panel.
  */
 
@@ -35,7 +35,8 @@ body {
     transition: opacity 0.2s;
 }
 
-body.settings-open #main-panel {
+body.settings-open #main-panel,
+body.scaffold-open #main-panel {
     opacity: 0;
     pointer-events: none;
 }
@@ -55,6 +56,13 @@ body.settings-open #main-panel {
     font-weight: 700;
     color: #ffffff;
     letter-spacing: 0.2px;
+}
+
+.app-version {
+    font-size: 9px;
+    font-weight: 400;
+    color: #666;
+    letter-spacing: 0;
 }
 
 /* Gear button */
@@ -104,6 +112,65 @@ body.settings-open #main-panel {
     color: #999;
     margin-top: 2px;
 }
+
+/* =========================================================================
+   Section labels (Nouveau projet / Rangement)
+   ========================================================================= */
+.section-label {
+    font-size: 9px;
+    font-weight: 700;
+    color: #777;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 4px 2px 6px;
+    padding-top: 4px;
+    border-top: 1px solid #2e2e2e;
+}
+.section-label:first-of-type {
+    border-top: none;
+    padding-top: 0;
+}
+
+/* =========================================================================
+   Scaffold — "Créer la structure" (magic accent)
+   ========================================================================= */
+#btn-scaffold {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 4px;
+    background: #8d5fd3;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: background 0.15s;
+}
+#btn-scaffold:hover:not(:disabled) { background: #9d72e0; }
+#btn-scaffold:active:not(:disabled) { background: #7a4ec0; }
+#btn-scaffold:disabled {
+    background: #2e2e2e;
+    color: #555;
+    cursor: default;
+}
+
+#btn-edit-structure {
+    display: block;
+    width: 100%;
+    padding: 4px;
+    margin-bottom: 8px;
+    background: transparent;
+    border: none;
+    color: #888;
+    font-size: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: color 0.15s;
+}
+#btn-edit-structure:hover { color: #9d72e0; }
 
 /* =========================================================================
    Analysis results
@@ -495,4 +562,188 @@ body.settings-open #settings-panel {
 #btn-reset-settings:hover {
     border-color: #d9534f;
     color: #d9534f;
+}
+
+/* =========================================================================
+   Scaffold panel — slides in from right (mirrors settings panel)
+   ========================================================================= */
+#scaffold-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 100%;
+    background: #1c1c1c;
+    padding: 12px;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    overflow-y: auto;
+    z-index: 100;
+}
+
+body.scaffold-open #scaffold-panel {
+    transform: translateX(0);
+}
+
+#scaffold-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+#btn-back-scaffold {
+    background: transparent;
+    border: 1px solid #3a3a3a;
+    border-radius: 4px;
+    color: #8d5fd3;
+    font-size: 11px;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+}
+#btn-back-scaffold:hover {
+    border-color: #8d5fd3;
+}
+
+/* Editable scaffold rows */
+.scaffold-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-bottom: 1px solid #2e2e2e;
+}
+.scaffold-row:last-child {
+    border-bottom: none;
+}
+
+/* Include checkbox reuses .chk-box look */
+.scaffold-row .sc-chk-wrap {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.scaffold-row .sc-chk-wrap input[type="checkbox"] {
+    display: none;
+}
+.scaffold-row .sc-chk-wrap .chk-box {
+    width: 13px;
+    height: 13px;
+}
+.scaffold-row .sc-chk-wrap input[type="checkbox"]:checked ~ .chk-box {
+    background: #8d5fd3;
+    border-color: #8d5fd3;
+}
+.scaffold-row .sc-chk-wrap input[type="checkbox"]:checked ~ .chk-box::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 3px;
+    width: 5px;
+    height: 8px;
+    border: 2px solid #fff;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg);
+}
+
+.scaffold-row input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    background: #2e2e2e;
+    border: 1px solid #3a3a3a;
+    border-radius: 3px;
+    color: #e2e2e2;
+    font-size: 11px;
+    font-family: inherit;
+    padding: 3px 6px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+.scaffold-row input[type="text"]:focus {
+    border-color: #8d5fd3;
+}
+.scaffold-row input[type="text"].invalid {
+    border-color: #d9534f;
+}
+
+/* Remove-row button */
+.scaffold-row .sc-remove {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    color: #777;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: color 0.15s, background 0.15s;
+}
+.scaffold-row .sc-remove:hover {
+    color: #d9534f;
+    background: #2e2e2e;
+}
+
+/* Add-row button */
+#btn-add-row {
+    display: block;
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 10px;
+    background: transparent;
+    border: 1px dashed #3a3a3a;
+    border-radius: 4px;
+    color: #999;
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+}
+#btn-add-row:hover {
+    border-color: #8d5fd3;
+    color: #8d5fd3;
+}
+
+/* Create bins button (primary, magic accent) */
+#btn-create-bins {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 5px;
+    background: #8d5fd3;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: background 0.15s;
+}
+#btn-create-bins:hover { background: #9d72e0; }
+#btn-create-bins:active { background: #7a4ec0; }
+
+/* Reset scaffold button */
+#btn-reset-scaffold {
+    display: block;
+    width: 100%;
+    padding: 7px;
+    background: transparent;
+    border: 1px solid #3a3a3a;
+    border-radius: 4px;
+    color: #999;
+    font-size: 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+}
+#btn-reset-scaffold:hover {
+    border-color: #d9534f;
+    color: #d9534f;
+}
+
+#scaffold-colors-row {
+    margin-bottom: 8px;
 }

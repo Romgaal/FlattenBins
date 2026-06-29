@@ -1,13 +1,16 @@
 /**
- * FlattenBins — js/main.js
+ * Magic Folder — js/main.js
  * State machine + UI logic for the Premiere Pro CEP panel.
+ * Two jobs: scaffold a new-project bin structure, and flatten/sort existing bins.
  * CSInterface.js is loaded in HTML before this file.
+ * Note: localStorage keys keep the "flattenbins_" prefix for backward
+ * compatibility (renaming them would wipe users' saved settings).
  */
 
 // ---------------------------------------------------------------------------
 // Version (doit correspondre à version.json à la racine du repo GitHub)
 // ---------------------------------------------------------------------------
-var CURRENT_VERSION = '1.0.0';
+var CURRENT_VERSION = '1.3.0';
 var UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/Romgaal/FlattenBins/main/version.json';
 
 // ---------------------------------------------------------------------------
@@ -21,15 +24,17 @@ var cs = new CSInterface();
 var DEFAULT_SETTINGS = {
     binNames: {
         RUSHS:     "RUSHS",
-        SEQUENCES: "SEQUENCES",
+        SEQUENCES: "SÉQUENCES",
         AUDIOS:    "AUDIOS",
-        EFFETS:    "EFFETS",
-        MANQUANTS: "MANQUANTS"
+        MEDIAS:    "MÉDIAS",
+        MULTICAM:  "MULTICAM",
+        EFFETS:    "EFFETS"
     },
-    colorLabels:  true,
-    autoSave:     true,
-    deleteEmpty:  false,
-    onlyUnsorted: false
+    colorLabels:    true,
+    preserveLabels: true,
+    autoSave:       true,
+    deleteEmpty:    false,
+    onlyUnsorted:   false
 };
 
 // ---------------------------------------------------------------------------
@@ -38,16 +43,43 @@ var DEFAULT_SETTINGS = {
 var settings = {
     binNames: {
         RUSHS:     "RUSHS",
-        SEQUENCES: "SEQUENCES",
+        SEQUENCES: "SÉQUENCES",
         AUDIOS:    "AUDIOS",
-        EFFETS:    "EFFETS",
-        MANQUANTS: "MANQUANTS"
+        MEDIAS:    "MÉDIAS",
+        MULTICAM:  "MULTICAM",
+        EFFETS:    "EFFETS"
     },
-    colorLabels:  true,
-    autoSave:     true,
-    deleteEmpty:  false,
-    onlyUnsorted: false
+    colorLabels:    true,
+    preserveLabels: true,
+    autoSave:       true,
+    deleteEmpty:    false,
+    onlyUnsorted:   false
 };
+
+// ---------------------------------------------------------------------------
+// Scaffold (one-click "new project structure") — decoupled from the sort logic.
+// Each entry: { name, on, color }. color = Premiere label index (-1 = none).
+// ---------------------------------------------------------------------------
+var DEFAULT_SCAFFOLD = [
+    { name: 'RUSHS',     on: true, color: 8 }, // Mango
+    { name: 'SONS',      on: true, color: 6 }, // Forest
+    { name: 'SÉQUENCES', on: true, color: 5 }, // Cerulean
+    { name: 'MÉDIAS',    on: true, color: 4 }, // Lavender
+    { name: 'CC',        on: true, color: 7 }, // Rose
+    { name: 'EFFETS',    on: true, color: 3 }  // Caribbean-ish (best effort)
+];
+
+// Working copy (deep-cloned from default at load, then overlaid from storage)
+var scaffoldPreset = [];
+var scaffoldColors = true;
+
+function cloneScaffold(arr) {
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+        out.push({ name: arr[i].name, on: arr[i].on, color: arr[i].color });
+    }
+    return out;
+}
 
 // ---------------------------------------------------------------------------
 // State machine
@@ -141,6 +173,28 @@ function setStatus(html, cssClass) {
     el.className = cssClass || '';
 }
 
+/**
+ * Sync the header version label against the host script (flatten.jsx) version.
+ * The CEP side (this JS) and the host ExtendScript reload independently, so the
+ * host can be stale even when the panel shows the new version. If they differ,
+ * warn the user to restart Premiere Pro.
+ */
+function syncHostVersion(data) {
+    var verEl = document.getElementById('app-version');
+    if (!verEl) { return; }
+    var hostV = (data && data.jsxVersion) ? data.jsxVersion : null;
+    if (hostV && hostV === CURRENT_VERSION) {
+        verEl.textContent = 'v' + CURRENT_VERSION;
+        verEl.title = 'À jour';
+        verEl.style.color = '';
+    } else {
+        // hostV null = old host script (no jsxVersion field) → definitely stale
+        verEl.textContent = 'v' + CURRENT_VERSION + ' ⚠ host ' + (hostV || 'ancien');
+        verEl.title = 'Le script hôte n\'est pas à jour — redémarre Premiere Pro';
+        verEl.style.color = '#f0a030';
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Settings management
 // ---------------------------------------------------------------------------
@@ -157,11 +211,13 @@ function loadSettings() {
             if (parsed.binNames.RUSHS)     { settings.binNames.RUSHS     = parsed.binNames.RUSHS;     }
             if (parsed.binNames.SEQUENCES) { settings.binNames.SEQUENCES = parsed.binNames.SEQUENCES; }
             if (parsed.binNames.AUDIOS)    { settings.binNames.AUDIOS    = parsed.binNames.AUDIOS;    }
+            if (parsed.binNames.MEDIAS)    { settings.binNames.MEDIAS    = parsed.binNames.MEDIAS;    }
+            if (parsed.binNames.MULTICAM)  { settings.binNames.MULTICAM  = parsed.binNames.MULTICAM;  }
             if (parsed.binNames.EFFETS)    { settings.binNames.EFFETS    = parsed.binNames.EFFETS;    }
-            if (parsed.binNames.MANQUANTS) { settings.binNames.MANQUANTS = parsed.binNames.MANQUANTS; }
         }
-        if (typeof parsed.colorLabels  === 'boolean') { settings.colorLabels  = parsed.colorLabels;  }
-        if (typeof parsed.autoSave     === 'boolean') { settings.autoSave     = parsed.autoSave;     }
+        if (typeof parsed.colorLabels    === 'boolean') { settings.colorLabels    = parsed.colorLabels;    }
+        if (typeof parsed.preserveLabels === 'boolean') { settings.preserveLabels = parsed.preserveLabels; }
+        if (typeof parsed.autoSave       === 'boolean') { settings.autoSave       = parsed.autoSave;       }
         if (typeof parsed.deleteEmpty  === 'boolean') { settings.deleteEmpty  = parsed.deleteEmpty;  }
         if (typeof parsed.onlyUnsorted === 'boolean') { settings.onlyUnsorted = parsed.onlyUnsorted; }
     } catch (e) {
@@ -189,14 +245,16 @@ function applySettingsToUI(s) {
     document.getElementById('chk-save').checked         = (s.autoSave     !== false);
     document.getElementById('chk-only-unsorted').checked = (s.onlyUnsorted === true);
     document.getElementById('chk-colors').checked        = (s.colorLabels  !== false);
+    document.getElementById('chk-preserve').checked      = (s.preserveLabels !== false);
     document.getElementById('chk-empty').checked         = (s.deleteEmpty  === true);
 
     // Settings panel bin name inputs
     document.getElementById('set-rushs').value     = s.binNames.RUSHS     || 'RUSHS';
-    document.getElementById('set-sequences').value = s.binNames.SEQUENCES || 'SEQUENCES';
+    document.getElementById('set-sequences').value = s.binNames.SEQUENCES || 'SÉQUENCES';
     document.getElementById('set-audios').value    = s.binNames.AUDIOS    || 'AUDIOS';
+    document.getElementById('set-medias').value    = s.binNames.MEDIAS    || 'MÉDIAS';
+    document.getElementById('set-multicam').value  = s.binNames.MULTICAM  || 'MULTICAM';
     document.getElementById('set-effets').value    = s.binNames.EFFETS    || 'EFFETS';
-    document.getElementById('set-manquants').value = s.binNames.MANQUANTS || 'MANQUANTS';
 }
 
 /**
@@ -206,21 +264,24 @@ function applySettingsToUI(s) {
 function readSettingsFromUI() {
     settings.autoSave     = document.getElementById('chk-save').checked;
     settings.onlyUnsorted = document.getElementById('chk-only-unsorted').checked;
-    settings.colorLabels  = document.getElementById('chk-colors').checked;
-    settings.deleteEmpty  = document.getElementById('chk-empty').checked;
+    settings.colorLabels    = document.getElementById('chk-colors').checked;
+    settings.preserveLabels = document.getElementById('chk-preserve').checked;
+    settings.deleteEmpty    = document.getElementById('chk-empty').checked;
 
     // Bin names: trim and fall back to default if empty
-    var rVal = document.getElementById('set-rushs').value.trim();
-    var sVal = document.getElementById('set-sequences').value.trim();
-    var aVal = document.getElementById('set-audios').value.trim();
-    var eVal = document.getElementById('set-effets').value.trim();
-    var mVal = document.getElementById('set-manquants').value.trim();
+    var rVal  = document.getElementById('set-rushs').value.trim();
+    var sVal  = document.getElementById('set-sequences').value.trim();
+    var aVal  = document.getElementById('set-audios').value.trim();
+    var mdVal = document.getElementById('set-medias').value.trim();
+    var mcVal = document.getElementById('set-multicam').value.trim();
+    var eVal  = document.getElementById('set-effets').value.trim();
 
-    settings.binNames.RUSHS     = rVal || DEFAULT_SETTINGS.binNames.RUSHS;
-    settings.binNames.SEQUENCES = sVal || DEFAULT_SETTINGS.binNames.SEQUENCES;
-    settings.binNames.AUDIOS    = aVal || DEFAULT_SETTINGS.binNames.AUDIOS;
-    settings.binNames.EFFETS    = eVal || DEFAULT_SETTINGS.binNames.EFFETS;
-    settings.binNames.MANQUANTS = mVal || DEFAULT_SETTINGS.binNames.MANQUANTS;
+    settings.binNames.RUSHS     = rVal  || DEFAULT_SETTINGS.binNames.RUSHS;
+    settings.binNames.SEQUENCES = sVal  || DEFAULT_SETTINGS.binNames.SEQUENCES;
+    settings.binNames.AUDIOS    = aVal  || DEFAULT_SETTINGS.binNames.AUDIOS;
+    settings.binNames.MEDIAS    = mdVal || DEFAULT_SETTINGS.binNames.MEDIAS;
+    settings.binNames.MULTICAM  = mcVal || DEFAULT_SETTINGS.binNames.MULTICAM;
+    settings.binNames.EFFETS    = eVal  || DEFAULT_SETTINGS.binNames.EFFETS;
 
     return settings;
 }
@@ -257,6 +318,248 @@ function validateSettingInput(input) {
 }
 
 // ---------------------------------------------------------------------------
+// Scaffold preset management
+// ---------------------------------------------------------------------------
+
+/**
+ * Load the scaffold preset from localStorage, falling back to the default.
+ */
+function loadScaffold() {
+    scaffoldPreset = cloneScaffold(DEFAULT_SCAFFOLD);
+    scaffoldColors = true;
+    try {
+        var raw = localStorage.getItem('magicfolder_scaffold');
+        if (!raw) { return; }
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.bins && parsed.bins.length) {
+            var out = [];
+            for (var i = 0; i < parsed.bins.length; i++) {
+                var b = parsed.bins[i];
+                if (!b || typeof b.name !== 'string') { continue; }
+                out.push({
+                    name:  b.name,
+                    on:    (b.on !== false),
+                    color: (typeof b.color === 'number') ? b.color : -1
+                });
+            }
+            if (out.length) { scaffoldPreset = out; }
+        }
+        if (typeof parsed.colors === 'boolean') { scaffoldColors = parsed.colors; }
+    } catch (e) {
+        // corrupt storage — keep defaults
+    }
+}
+
+/**
+ * Persist the current scaffold preset to localStorage.
+ */
+function saveScaffold() {
+    try {
+        localStorage.setItem('magicfolder_scaffold', JSON.stringify({
+            bins:   scaffoldPreset,
+            colors: scaffoldColors
+        }));
+    } catch (e) {}
+}
+
+/**
+ * Sync the scaffoldPreset model from the editor DOM (names + checkboxes).
+ */
+function readScaffoldFromUI() {
+    var rows = document.querySelectorAll('#scaffold-rows .scaffold-row');
+    var out  = [];
+    for (var i = 0; i < rows.length; i++) {
+        var chk  = rows[i].querySelector('input[type="checkbox"]');
+        var txt  = rows[i].querySelector('input[type="text"]');
+        var idx  = parseInt(rows[i].getAttribute('data-idx'), 10);
+        var prev = (!isNaN(idx) && scaffoldPreset[idx]) ? scaffoldPreset[idx] : null;
+        out.push({
+            name:  txt ? txt.value : '',
+            on:    chk ? chk.checked : true,
+            color: (prev && typeof prev.color === 'number') ? prev.color : -1
+        });
+    }
+    scaffoldPreset = out;
+    var colChk = document.getElementById('chk-scaffold-colors');
+    if (colChk) { scaffoldColors = colChk.checked; }
+}
+
+/**
+ * Render the editable scaffold rows into #scaffold-rows from the model.
+ */
+function renderScaffoldRows() {
+    var container = document.getElementById('scaffold-rows');
+    if (!container) { return; }
+    container.innerHTML = '';
+
+    for (var i = 0; i < scaffoldPreset.length; i++) {
+        var b   = scaffoldPreset[i];
+        var row = document.createElement('div');
+        row.className = 'scaffold-row';
+        row.setAttribute('data-idx', String(i));
+
+        // include checkbox
+        var lbl = document.createElement('label');
+        lbl.className = 'sc-chk-wrap';
+        var chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = (b.on !== false);
+        var box = document.createElement('span');
+        box.className = 'chk-box';
+        lbl.appendChild(chk);
+        lbl.appendChild(box);
+
+        // editable name
+        var txt = document.createElement('input');
+        txt.type = 'text';
+        txt.value = b.name || '';
+        txt.maxLength = 60;
+        txt.placeholder = 'Nom du chutier';
+
+        // remove button
+        var rm = document.createElement('button');
+        rm.className = 'sc-remove';
+        rm.title = 'Supprimer';
+        rm.innerHTML = '&times;';
+        (function(index) {
+            rm.addEventListener('click', function() { removeScaffoldRow(index); });
+        })(i);
+
+        row.appendChild(lbl);
+        row.appendChild(txt);
+        row.appendChild(rm);
+        container.appendChild(row);
+    }
+
+    var colChk = document.getElementById('chk-scaffold-colors');
+    if (colChk) { colChk.checked = scaffoldColors; }
+}
+
+function addScaffoldRow() {
+    readScaffoldFromUI();
+    scaffoldPreset.push({ name: '', on: true, color: -1 });
+    renderScaffoldRows();
+    // focus the new row's text input
+    var rows = document.querySelectorAll('#scaffold-rows .scaffold-row');
+    if (rows.length) {
+        var last = rows[rows.length - 1].querySelector('input[type="text"]');
+        if (last) { last.focus(); }
+    }
+}
+
+function removeScaffoldRow(index) {
+    readScaffoldFromUI();
+    if (index >= 0 && index < scaffoldPreset.length) {
+        scaffoldPreset.splice(index, 1);
+    }
+    renderScaffoldRows();
+}
+
+function resetScaffold() {
+    scaffoldPreset = cloneScaffold(DEFAULT_SCAFFOLD);
+    scaffoldColors = true;
+    renderScaffoldRows();
+}
+
+function openScaffold() {
+    renderScaffoldRows();
+    document.body.classList.add('scaffold-open');
+}
+
+function closeScaffold() {
+    readScaffoldFromUI();
+    saveScaffold();
+    document.body.classList.remove('scaffold-open');
+}
+
+/**
+ * Build the JSON string passed to the ExtendScript createBins() function.
+ * Only includes checked rows with a non-empty trimmed name.
+ */
+function buildScaffoldJson() {
+    function esc(v) {
+        return String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+    var out = '{"colorLabels":' + (scaffoldColors ? 'true' : 'false') + ',"bins":[';
+    var first = true;
+    for (var i = 0; i < scaffoldPreset.length; i++) {
+        var b = scaffoldPreset[i];
+        if (!b.on) { continue; }
+        var nm = (b.name || '').replace(/^\s+|\s+$/g, '');
+        if (!nm) { continue; }
+        if (!first) { out += ','; }
+        out += '{"name":"' + esc(nm) + '","color":' +
+               (typeof b.color === 'number' ? b.color : -1) + '}';
+        first = false;
+    }
+    out += ']}';
+    return out;
+}
+
+/**
+ * Run createBins on the host with the current scaffold preset.
+ * @param {function} [onDone] - optional callback after success
+ */
+function runCreateBins(onDone) {
+    var json = buildScaffoldJson();
+
+    // Guard: at least one valid bin selected
+    if (json.indexOf('"name"') === -1) {
+        setStatus('&#x26A0; Aucun chutier sélectionné.', 'warning');
+        return;
+    }
+
+    setStatus('&#x1FA84; Création de la structure...', 'running');
+
+    var script = 'createBins("' + json.replace(/"/g, '\\"') + '")';
+    cs.evalScript(script, function(res) {
+        var data = parseResponse(res);
+        if (!data) {
+            setStatus('&#x274C; EvalScript error — projet ouvert ?', 'error');
+            return;
+        }
+        if (data.error === 'no_project') {
+            setState('NO_PROJECT');
+            return;
+        }
+        if (data.error) {
+            setStatus('&#x274C; Erreur : ' + data.error, 'error');
+            return;
+        }
+        var created = data.created || 0;
+        var existed = data.existed || 0;
+        var errors  = data.errors  || 0;
+        var msg = '&#x2705; ' + created + ' chutier(s) créé(s)';
+        if (existed > 0) { msg += ', ' + existed + ' déjà présent(s)'; }
+        if (errors  > 0) { msg += ' <span style="color:#f0a030">(' + errors + ' erreur(s))</span>'; }
+        setStatus(msg, 'success');
+
+        // refresh project stats after structure changes
+        setTimeout(init, 300);
+        if (typeof onDone === 'function') { onDone(); }
+    });
+}
+
+/**
+ * One-click create from the main view (uses the saved preset directly).
+ */
+function doCreateStructure() {
+    runCreateBins();
+}
+
+/**
+ * Create from the editor view: sync + persist the preset first, then create
+ * and close the editor.
+ */
+function doCreateStructureFromEditor() {
+    readScaffoldFromUI();
+    saveScaffold();
+    runCreateBins(function() {
+        document.body.classList.remove('scaffold-open');
+    });
+}
+
+// ---------------------------------------------------------------------------
 // Build opts JSON string manually (no JSON.stringify — ExtendScript can't
 // reliably parse JSON produced by different JS engines in some PP versions)
 // ---------------------------------------------------------------------------
@@ -275,7 +578,7 @@ function buildOptsJson(s) {
     var bn = s.binNames;
 
     // Collect which categories the user has checked
-    var catKeys = ['RUSHS', 'SEQUENCES', 'AUDIOS', 'EFFETS', 'MANQUANTS'];
+    var catKeys = ['RUSHS', 'SEQUENCES', 'AUDIOS', 'MEDIAS', 'MULTICAM', 'EFFETS'];
     var included = [];
     for (var i = 0; i < catKeys.length; i++) {
         var chkEl = document.getElementById('chk-cat-' + catKeys[i].toLowerCase());
@@ -290,8 +593,9 @@ function buildOptsJson(s) {
     out += '"RUSHS":"'     + esc(bn.RUSHS)     + '",';
     out += '"SEQUENCES":"' + esc(bn.SEQUENCES) + '",';
     out += '"AUDIOS":"'    + esc(bn.AUDIOS)    + '",';
-    out += '"EFFETS":"'    + esc(bn.EFFETS)    + '",';
-    out += '"MANQUANTS":"' + esc(bn.MANQUANTS) + '"';
+    out += '"MEDIAS":"'    + esc(bn.MEDIAS)    + '",';
+    out += '"MULTICAM":"'  + esc(bn.MULTICAM)  + '",';
+    out += '"EFFETS":"'    + esc(bn.EFFETS)    + '"';
     out += '},';
     out += '"includeCategories":[';
     for (var j = 0; j < included.length; j++) {
@@ -299,9 +603,22 @@ function buildOptsJson(s) {
         out += '"' + included[j] + '"';
     }
     out += '],';
-    out += '"colorLabels":'  + (s.colorLabels  ? 'true' : 'false') + ',';
-    out += '"deleteEmpty":'  + (s.deleteEmpty  ? 'true' : 'false') + ',';
-    out += '"onlyUnsorted":' + (s.onlyUnsorted ? 'true' : 'false');
+    // Structure bins to keep even when empty (from the scaffold preset):
+    // "delete empty bins" must never remove the base structure the user set up.
+    out += '"protectedBinNames":[';
+    var firstP = true;
+    for (var p = 0; p < scaffoldPreset.length; p++) {
+        var pName = (scaffoldPreset[p].name || '').replace(/^\s+|\s+$/g, '');
+        if (!pName) { continue; }
+        if (!firstP) { out += ','; }
+        out += '"' + esc(pName) + '"';
+        firstP = false;
+    }
+    out += '],';
+    out += '"colorLabels":'    + (s.colorLabels    ? 'true' : 'false') + ',';
+    out += '"preserveLabels":' + (s.preserveLabels ? 'true' : 'false') + ',';
+    out += '"deleteEmpty":'    + (s.deleteEmpty    ? 'true' : 'false') + ',';
+    out += '"onlyUnsorted":'   + (s.onlyUnsorted   ? 'true' : 'false');
     out += '}';
     return out;
 }
@@ -341,8 +658,9 @@ var CATEGORIES = [
     { key: 'RUSHS',     idSuffix: 'rushs'     },
     { key: 'SEQUENCES', idSuffix: 'sequences' },
     { key: 'AUDIOS',    idSuffix: 'audios'    },
-    { key: 'EFFETS',    idSuffix: 'effets'    },
-    { key: 'MANQUANTS', idSuffix: 'manquants' }
+    { key: 'MEDIAS',    idSuffix: 'medias'    },
+    { key: 'MULTICAM',  idSuffix: 'multicam'  },
+    { key: 'EFFETS',    idSuffix: 'effets'    }
 ];
 
 function updateAnalysisUI(data) {
@@ -420,6 +738,7 @@ function init() {
         document.getElementById('proj-stats').textContent =
             data.total + ' élément(s) au total';
 
+        syncHostVersion(data);
         setState('IDLE');
     });
 }
@@ -455,6 +774,7 @@ function doAnalyze() {
         document.getElementById('proj-stats').textContent =
             data.total + ' élément(s) au total';
 
+        syncHostVersion(data);
         lastAnalysis = data;
         updateAnalysisUI(data);
     });
@@ -590,8 +910,13 @@ function showUpdateBadge(newVersion, url) {
 // Window load — bootstrap
 // ---------------------------------------------------------------------------
 window.addEventListener('load', function() {
+    // Show the running version in the panel header
+    var verEl = document.getElementById('app-version');
+    if (verEl) { verEl.textContent = 'v' + CURRENT_VERSION; }
+
     loadSettings();
     applySettingsToUI(settings);
+    loadScaffold();
     init();
     // Check for update after a short delay (non-blocking)
     setTimeout(checkForUpdate, 2000);

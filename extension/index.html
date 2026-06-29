@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <!--
-  FlattenBins — index.html
-  Premiere Pro CEP panel — two views in one page.
-  Main view (default) + Settings panel (toggled via body.settings-open).
+  Magic Folder — index.html
+  Premiere Pro CEP panel — three views in one page.
+  Main view (default) + Settings panel + Scaffold panel
+  (toggled via body.settings-open / body.scaffold-open).
 -->
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <title>FlattenBins</title>
+    <title>Magic Folder</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/CSInterface.js"></script>
 </head>
@@ -20,7 +21,7 @@
 
     <!-- Header -->
     <div id="header">
-        <span class="title">&#x1F4C1; FlattenBins</span>
+        <span class="title">&#x1FA84; Magic Folder <span id="app-version" class="app-version"></span></span>
         <button id="btn-settings" title="Paramètres" onclick="openSettings()">&#9881;</button>
     </div>
 
@@ -29,6 +30,19 @@
         <div id="proj-name">Chargement...</div>
         <div id="proj-stats"></div>
     </div>
+
+    <!-- =====================================================
+         SECTION: Nouveau projet — scaffold structure
+         ===================================================== -->
+    <div class="section-label">Nouveau projet</div>
+
+    <button id="btn-scaffold" onclick="doCreateStructure()">&#x1FA84; Créer la structure</button>
+    <button id="btn-edit-structure" onclick="openScaffold()">Modifier la structure &#x203A;</button>
+
+    <!-- =====================================================
+         SECTION: Rangement — analyse & tri
+         ===================================================== -->
+    <div class="section-label">Rangement</div>
 
     <!-- Analysis results (hidden until analyzed) -->
     <div id="analysis-results" class="hidden">
@@ -60,22 +74,31 @@
             <span class="badge-tosort hidden" id="badge-sort-audios">0 à trier</span>
         </div>
 
+        <div class="cat-row" id="row-medias">
+            <label class="cat-chk-wrap"><input type="checkbox" class="cat-chk" id="chk-cat-medias" checked><span class="chk-box"></span></label>
+            <span class="cat-icon">&#x1F5BC;</span>
+            <span class="cat-name">MÉDIAS</span>
+            <span class="spacer"></span>
+            <span class="badge-total"  id="badge-total-medias">0</span>
+            <span class="badge-tosort hidden" id="badge-sort-medias">0 à trier</span>
+        </div>
+
+        <div class="cat-row" id="row-multicam">
+            <label class="cat-chk-wrap"><input type="checkbox" class="cat-chk" id="chk-cat-multicam" checked><span class="chk-box"></span></label>
+            <span class="cat-icon">&#x1F4F9;</span>
+            <span class="cat-name">MULTICAM</span>
+            <span class="spacer"></span>
+            <span class="badge-total"  id="badge-total-multicam">0</span>
+            <span class="badge-tosort hidden" id="badge-sort-multicam">0 à trier</span>
+        </div>
+
         <div class="cat-row" id="row-effets">
             <label class="cat-chk-wrap"><input type="checkbox" class="cat-chk" id="chk-cat-effets" checked><span class="chk-box"></span></label>
-            <span class="cat-icon">&#x1F5BC;</span>
+            <span class="cat-icon">&#x2728;</span>
             <span class="cat-name">EFFETS</span>
             <span class="spacer"></span>
             <span class="badge-total"  id="badge-total-effets">0</span>
             <span class="badge-tosort hidden" id="badge-sort-effets">0 à trier</span>
-        </div>
-
-        <div class="cat-row" id="row-manquants">
-            <label class="cat-chk-wrap"><input type="checkbox" class="cat-chk" id="chk-cat-manquants" checked><span class="chk-box"></span></label>
-            <span class="cat-icon">&#x26A0;</span>
-            <span class="cat-name">MANQUANTS</span>
-            <span class="spacer"></span>
-            <span class="badge-total"  id="badge-total-manquants">0</span>
-            <span class="badge-tosort hidden" id="badge-sort-manquants">0 à trier</span>
         </div>
 
     </div>
@@ -96,6 +119,11 @@
             <input type="checkbox" id="chk-colors" checked>
             <span class="chk-box"></span>
             Appliquer les couleurs
+        </label>
+        <label class="opt-row">
+            <input type="checkbox" id="chk-preserve" checked>
+            <span class="chk-box"></span>
+            Préserver mes labels existants
         </label>
         <label class="opt-row">
             <input type="checkbox" id="chk-empty">
@@ -137,8 +165,8 @@
         <div class="setting-row">
             <span class="set-icon">&#x1F3AC;</span>
             <span class="set-cat-label">Séquences</span>
-            <input type="text" id="set-sequences" value="SEQUENCES" maxlength="60"
-                   oninput="validateSettingInput(this)" placeholder="SEQUENCES">
+            <input type="text" id="set-sequences" value="SÉQUENCES" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="SÉQUENCES">
         </div>
 
         <div class="setting-row">
@@ -150,22 +178,59 @@
 
         <div class="setting-row">
             <span class="set-icon">&#x1F5BC;</span>
+            <span class="set-cat-label">Médias</span>
+            <input type="text" id="set-medias" value="MÉDIAS" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="MÉDIAS">
+        </div>
+
+        <div class="setting-row">
+            <span class="set-icon">&#x1F4F9;</span>
+            <span class="set-cat-label">Multicam</span>
+            <input type="text" id="set-multicam" value="MULTICAM" maxlength="60"
+                   oninput="validateSettingInput(this)" placeholder="MULTICAM">
+        </div>
+
+        <div class="setting-row">
+            <span class="set-icon">&#x2728;</span>
             <span class="set-cat-label">Effets</span>
             <input type="text" id="set-effets" value="EFFETS" maxlength="60"
                    oninput="validateSettingInput(this)" placeholder="EFFETS">
         </div>
 
-        <div class="setting-row">
-            <span class="set-icon">&#x26A0;</span>
-            <span class="set-cat-label">Manquants</span>
-            <input type="text" id="set-manquants" value="MANQUANTS" maxlength="60"
-                   oninput="validateSettingInput(this)" placeholder="MANQUANTS">
-        </div>
     </div>
 
     <button id="btn-reset-settings" onclick="resetSettings()">Réinitialiser</button>
 
 </div><!-- /#settings-panel -->
+
+
+<!-- =====================================================================
+     SCAFFOLD PANEL — edit the "new project" bin structure
+     ===================================================================== -->
+<div id="scaffold-panel">
+
+    <div id="scaffold-header">
+        <button id="btn-back-scaffold" onclick="closeScaffold()">&#x2190; Retour</button>
+        <span class="settings-title">Structure</span>
+    </div>
+
+    <div class="setting-group">
+        <div class="setting-label">Chutiers à créer</div>
+        <div id="scaffold-rows"><!-- rows injected by JS --></div>
+    </div>
+
+    <button id="btn-add-row" onclick="addScaffoldRow()">+ Ajouter un chutier</button>
+
+    <label class="opt-row" id="scaffold-colors-row">
+        <input type="checkbox" id="chk-scaffold-colors" checked>
+        <span class="chk-box"></span>
+        Appliquer les couleurs
+    </label>
+
+    <button id="btn-create-bins" onclick="doCreateStructureFromEditor()">&#x1FA84; Créer les chutiers</button>
+    <button id="btn-reset-scaffold" onclick="resetScaffold()">Réinitialiser</button>
+
+</div><!-- /#scaffold-panel -->
 
 
 <script src="js/main.js"></script>

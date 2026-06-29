@@ -1,6 +1,7 @@
 {
-  "version": "1.0.0",
-  "releaseDate": "2025-01-01",
-  "changelog": "Version initiale — tri automatique des bins Premiere Pro",
+  "version": "1.3.0",
+  "releaseDate": "2026-06-22",
+  "name": "Magic Folder",
+  "changelog": "Catégorisation revue (6 chutiers) : titres, caches couleur et calques d'effet vont dans EFFETS (plus dans SÉQUENCES). Nouveaux chutiers MÉDIAS (images) et MULTICAM (clips multicam). Plus de chutier MANQUANTS : les médias hors-ligne sont rangés selon leur type. Version affichée dans le panel.",
   "downloadUrl": "https://github.com/Romgaal/FlattenBins/releases/latest"
 }

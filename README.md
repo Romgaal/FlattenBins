@@ -1,10 +1,16 @@
-# FlattenBins
+# Magic Folder
 
-> Panel Premiere Pro pour ranger automatiquement les bins de ton projet en un clic.
+> Panel Premiere Pro qui structure et range ton projet en un clic.
+> *(anciennement FlattenBins)*
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.3.0-blue)
 ![Premiere Pro](https://img.shields.io/badge/Premiere%20Pro-2023--2025-9999FF)
 ![Platform](https://img.shields.io/badge/platform-Mac%20%7C%20Windows-lightgrey)
+
+Magic Folder fait deux choses :
+
+1. **Créer la structure** — au démarrage d'un projet vide, crée tes chutiers types en un clic (`RUSHS · SONS · SÉQUENCES · MÉDIAS · CC · EFFETS`), personnalisables.
+2. **Ranger** — après le tournage, analyse le projet et trie automatiquement les éléments en vrac dans les bons bins.
 
 ---
 
@@ -25,16 +31,19 @@ PROJET/
 └── (...)
 ```
 
-FlattenBins le transforme en ça :
+Magic Folder le transforme en ça :
 
 ```
 PROJET/
-├── RUSHS/       ← tous les clips caméra
-├── SEQUENCES/   ← tes séquences de montage
-├── AUDIOS/      ← musiques et sons
-├── EFFETS/      ← images, logos, MOGRT
-└── MANQUANTS/   ← médias hors-ligne à retrouver
+├── RUSHS/       ← clips vidéo (+ merged clips, vidéo offline)
+├── SÉQUENCES/   ← vraies séquences uniquement
+├── AUDIOS/      ← musiques, sons, voix
+├── MÉDIAS/      ← images / photos (png, jpg, gif, psd…)
+├── MULTICAM/    ← clips multicam
+└── EFFETS/      ← titres, caches couleur, calques d'effet, mogrt/aep
 ```
+
+> **Bonus** : Premiere importe le chutier source quand on copie-colle entre projets — un projet finit avec plusieurs chutiers « RUSHS », « AUDIOS »… Magic Folder les **consolide automatiquement** en un seul par catégorie. C'est sa raison d'être historique.
 
 ---
 
@@ -51,13 +60,23 @@ Copie le dossier `extension/` vers :
 ~/Library/Application Support/Adobe/CEP/extensions/com.roro.flattenbins/
 ```
 
-Redémarre Premiere Pro → **Fenêtre > Extensions > Flatten Bins**
+Redémarre Premiere Pro → **Fenêtre > Extensions > Magic Folder**
 
 > [Guide d'installation complet →](docs/install.md)
 
 ---
 
 ## Utilisation
+
+### Créer la structure (nouveau projet)
+
+1. Ouvre un projet neuf
+2. Clique sur **🪄 Créer la structure** → tes chutiers types sont créés instantanément
+3. Pour personnaliser : **Modifier la structure** → coche/décoche, renomme, ajoute ou supprime des chutiers. Le preset est mémorisé.
+
+L'opération est idempotente : relancer ne duplique jamais un chutier déjà présent.
+
+### Ranger (après tournage)
 
 1. **Analyser** — clique sur "🔍 Analyser le projet" pour voir ce qui va être déplacé
 2. **Vérifier** — les badges indiquent combien d'éléments vont être triés par catégorie
@@ -70,23 +89,27 @@ Redémarre Premiere Pro → **Fenêtre > Extensions > Flatten Bins**
 | Sauvegarder avant le tri | Sauvegarde automatique du projet avant de déplacer quoi que ce soit |
 | Ignorer les déjà triés | Ne touche que les éléments hors des bins cibles |
 | Appliquer les couleurs | Attribue une couleur label par catégorie |
-| Supprimer les bins vides | Nettoie les bins vides après le tri |
+| Préserver mes labels existants | N'écrase pas les labels que tu as posés à la main (activé par défaut) |
+| Supprimer les bins vides | Nettoie en plus les autres bins vides (sous-dossiers source résiduels). La consolidation des chutiers en double, elle, est toujours automatique. |
 
 ### Paramètres
 
-Clique sur ⚙️ pour personnaliser les noms des 5 bins cibles.
+Clique sur ⚙️ pour personnaliser les noms des 6 bins cibles.
 
 ---
 
 ## Catégorisation
 
-| Catégorie | Types de fichiers |
-|-----------|-------------------|
-| **RUSHS** | mp4, mov, mxf, avi, r3d, braw, mts, m2ts... |
-| **SEQUENCES** | Séquences Premiere Pro (ProjectItemType = sequence) |
-| **AUDIOS** | mp3, wav, aiff, aac, flac, ogg... |
-| **EFFETS** | png, jpg, psd, ai, eps, mogrt, gif, tiff... |
-| **MANQUANTS** | Médias hors-ligne (lien cassé) |
+| Catégorie | Contenu |
+|-----------|---------|
+| **RUSHS** | clips vidéo (mp4, mov, mxf, avi, r3d, braw, mts…) + merged clips + vidéo offline |
+| **SÉQUENCES** | vraies séquences uniquement (`isSequence()`) |
+| **AUDIOS** | mp3, wav, aiff, aac, flac, ogg… (+ audio offline) |
+| **MÉDIAS** | images / photos importées : png, jpg, gif, tif, psd, ai, eps, svg… |
+| **MULTICAM** | clips multicam (`isMulticamClip()`) |
+| **EFFETS** | éléments générés par Premiere sans fichier (titres, caches couleur, calques d'effet, barres & ton…) + templates mogrt/aep |
+
+> Les médias **hors-ligne** sont rangés selon leur type (un .mp4 offline → RUSHS) : ils restent signalés hors-ligne par Premiere mais déjà au bon endroit. Plus de chutier « MANQUANTS » depuis la v1.3.0.
 
 ---
 

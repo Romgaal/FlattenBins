@@ -1,6 +1,8 @@
-# CLAUDE.md — FlattenBins
+# CLAUDE.md — Magic Folder (ex-FlattenBins)
 
 > Fichier de mémoire pour IA. Si tu prends le relais sur ce projet, lis ceci en premier.
+
+> **2026-06-22 — Renommé "Magic Folder" (v1.1.0).** Le nom affiché change (manifest BundleName + `<Menu>` + titre panel + emoji 🪄). **L'ID interne `com.roro.flattenbins` est conservé** (sinon : symlink CEP cassé, install à refaire, réglages localStorage perdus). De même les clés localStorage gardent le préfixe `flattenbins_`. Le repo GitHub et le dossier restent `FlattenBins` (le symlink y pointe — ne pas déplacer).
 
 ---
 
@@ -17,20 +19,29 @@ Il produit ses vidéos seul, sur Premiere Pro, avec un flux de travail très den
 
 ---
 
-## Pourquoi FlattenBins a été créé
+## Pourquoi FlattenBins / Magic Folder a été créé
 
-Problème concret : après le tournage, le projet Premiere Pro contient des dizaines de fichiers en vrac dans des sous-bins imbriqués. RORO a une structure cible toujours identique :
+**La raison d'être historique (NE PAS L'OUBLIER)** : dans Premiere, quand tu copies un élément depuis la timeline d'un **projet A** et que tu le colles dans un **projet B**, Premiere **importe le chutier source d'origine**. Donc si le clip était dans un chutier « rush » dans A, B se retrouve avec **deux** chutiers « rush ». À force de copier-coller entre projets, un projet accumule des doublons de chutiers (« rush », « rush », « audio »…). Le besoin initial : **consolider tout ça en UN seul dossier par catégorie**. → C'est pour ça que la consolidation des doublons est **automatique** au tri (pas besoin de cocher « Supprimer les bins vides »).
+
+Puis c'est allé plus loin : ranger le projet entier (catégoriser tous les éléments en vrac).
+
+RORO a une structure cible :
 
 ```
 PROJET/
-├── RUSHS/       ← tous les clips caméra bruts
-├── SEQUENCES/   ← les séquences de montage
+├── RUSHS/       ← clips vidéo (+ merged clips + vidéo offline)
+├── SÉQUENCES/   ← vraies séquences uniquement (isSequence)
 ├── AUDIOS/      ← musiques, sons, voix
-├── EFFETS/      ← images fixes, PSD, MOGRT, logos
-└── MANQUANTS/   ← médias hors-ligne / liens cassés
+├── MÉDIAS/      ← images / photos importées (png, jpg, gif, psd…)
+├── MULTICAM/    ← clips multicam (isMulticamClip)
+└── EFFETS/      ← titres, caches couleur, calques d'effet, mogrt/aep (synthétiques)
 ```
 
-FlattenBins automatise ce rangement en un clic depuis un panel Premiere Pro.
+Magic Folder fait deux jobs **découplés** :
+1. **Créer la structure** (`createBins`) — au démarrage d'un projet vide, crée des chutiers types en un clic. Défaut éditable, idempotent. Crée des chutiers vides aux noms libres — **indépendant** de la taxonomie de tri.
+2. **Ranger** (`scanProject` + `executeSort`) — trie l'existant dans **6 catégories** : RUSHS / SEQUENCES / AUDIOS / MEDIAS / MULTICAM / EFFETS (clés internes ASCII, noms affichés accentués). Plus de MANQUANTS depuis v1.3.0 : l'offline est rangé selon son type. Le tri **consolide toujours** les chutiers en double (un seul par catégorie).
+
+Le tri automatise ce rangement en un clic depuis un panel Premiere Pro.
 
 **Ce projet est un side-project** — il est né d'un besoin pratique mais ne fait pas partie du core de l'activité.
 Le cœur du travail de RORO (et de son développement technique) reste :
@@ -51,8 +62,8 @@ CEP = panel HTML/CSS/JS embarqué dans l'application Adobe, communiquant avec Ex
 
 | Fichier | Rôle |
 |---------|------|
-| `extension/host/flatten.jsx` | **Cerveau** — ExtendScript (ES3) côté Premiere Pro. Parcourt le projet, catégorise, déplace, sauvegarde. Pas de JSON.parse/stringify natif → tout est fait manuellement. |
-| `extension/js/main.js` | **UI Logic** — State machine + communication CEP↔ExtendScript via CSInterface.js |
+| `extension/host/flatten.jsx` | **Cerveau** — ExtendScript (ES3) côté Premiere Pro. Fonctions publiques : `scanProject` (analyse), `executeSort` (tri/déplacement), `createBins` (scaffold structure), `saveProject`. Pas de JSON.parse/stringify natif → parsing manuel par regex. |
+| `extension/js/main.js` | **UI Logic** — State machine + logique scaffold (preset éditable, persistance localStorage `magicfolder_scaffold`) + communication CEP↔ExtendScript via CSInterface.js |
 | `extension/index.html` | Structure HTML du panel — deux vues (main + settings) |
 | `extension/css/style.css` | Thème sombre Premiere Pro |
 | `extension/CSXS/manifest.xml` | Manifest de l'extension Adobe |

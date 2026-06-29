@@ -1,4 +1,4 @@
-# Installation — FlattenBins
+# Installation — Magic Folder
 
 ## Méthode 1 — Manuelle (recommandée, sans outil tiers)
 
@@ -17,7 +17,7 @@
    ~/Library/Application Support/Adobe/CEP/extensions/com.roro.flattenbins/
    ```
 4. Redémarre Premiere Pro
-5. `Fenêtre > Extensions > Flatten Bins`
+5. `Fenêtre > Extensions > Magic Folder`
 
 ### Windows
 
@@ -31,7 +31,7 @@
    C:\Users\[TON_NOM]\AppData\Roaming\Adobe\CEP\extensions\com.roro.flattenbins\
    ```
 
-3. Redémarre Premiere Pro → `Fenêtre > Extensions > Flatten Bins`
+3. Redémarre Premiere Pro → `Fenêtre > Extensions > Magic Folder`
 
 ---
 

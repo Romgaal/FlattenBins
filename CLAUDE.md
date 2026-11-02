@@ -4,6 +4,8 @@
 
 > **2026-06-22 — Renommé "Magic Folder" (v1.1.0).** Le nom affiché change (manifest BundleName + `<Menu>` + titre panel + emoji 🪄). **L'ID interne `com.roro.flattenbins` est conservé** (sinon : symlink CEP cassé, install à refaire, réglages localStorage perdus). De même les clés localStorage gardent le préfixe `flattenbins_`. Le repo GitHub et le dossier restent `FlattenBins` (le symlink y pointe — ne pas déplacer).
 
+> **2026-11-02 — Dossier déplacé par Romain dans `~/CLAUDE/App Premiere Pro/FlattenBins/`** (hub des outils Premiere, à côté de `Relink/`). Le lien CEP `~/Library/Application Support/Adobe/CEP/extensions/com.roro.flattenbins` a été re-pointé sur `…/App Premiere Pro/FlattenBins/extension` le même jour. Tout nouveau déplacement casse le panneau tant que le lien n'est pas refait (`ln -sfn <dossier>/extension <lien>`).
+
 ---
 
 ## Qui est RORO ?
